@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Tutor Vibe+ PRO</title>
+
+<style>
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    text-align: center;
+    margin: 0;
+}
+.container {
+    max-width: 900px;
+    margin: auto;
+    padding: 20px;
+}
+.card {
+    background: rgba(255,255,255,0.12);
+    padding: 20px;
+    border-radius: 20px;
+    margin: 20px 0;
+    backdrop-filter: blur(12px);
+}
+button {
+    background: #ff7eb3;
+    border: none;
+    padding: 10px 16px;
+    margin: 6px;
+    border-radius: 12px;
+    color: white;
+    cursor: pointer;
+}
+button.active {
+    background: #00ffcc;
+    color: black;
+}
+input {
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    text-align: center;
+    font-size: 18px;
+}
+.progress {
+    height: 10px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 10px;
+}
+.bar {
+    height: 100%;
+    width: 0%;
+    background: #00ffcc;
+    border-radius: 10px;
+}
+.flashcard {
+    width: 220px;
+    height: 130px;
+    perspective: 1000px;
+    margin: auto;
+}
+.inner {
+    width: 100%;
+    height: 100%;
+    transition: transform 0.6s;
+    transform-style: preserve-3d;
+    position: relative;
+}
+.flashcard.flip .inner {
+    transform: rotateY(180deg);
+}
+.front, .back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 22px;
+    backface-visibility: hidden;
+}
+.front { background: #00c9ff; }
+.back { background: #92fe9d; color: black; transform: rotateY(180deg); }
+</style>
+</head>
+
+<body>
+
+<h1>✨ Math Tutor Vibe+ PRO</h1>
+
+<div class="container">
+
+<div class="card">
+<h2>⚙️ Podešavanja</h2>
+
+<button id="addBtn" onclick="setType('add')">+</button>
+<button id="subBtn" onclick="setType('sub')">-</button>
+<button id="mulBtn" onclick="setType('mul')">×</button>
+<button id="divBtn" onclick="setType('div')">÷</button>
+
+<br>
+
+<button onclick="setDiff(10)">Easy</button>
+<button onclick="setDiff(30)">Medium</button>
+<button onclick="setDiff(80)">Hard</button>
+
+<p>Score: <span id="score">0</span> | 🔥 Streak: <span id="streak">0</span></p>
+<p>⏱️ Time: <span id="time">10</span>s</p>
+
+<div class="progress"><div class="bar" id="bar"></div></div>
+</div>
+
+<div class="card">
+<h2>Zadatak</h2>
+
+<p id="question">Klikni Start</p>
+
+<input id="answer" type="number" onkeydown="if(event.key==='Enter') check()">
+<br>
+
+<button onclick="start()">Start</button>
+<button onclick="check()">Provjeri</button>
+
+<p id="result"></p>
+</div>
+
+<div class="card">
+<h2>Flashcards</h2>
+
+<div class="flashcard" onclick="flip(this)">
+<div class="inner">
+<div class="front" id="fcF">?</div>
+<div class="back" id="fcB">?</div>
+</div>
+</div>
+
+<button onclick="newCard()">Nova kartica</button>
+</div>
+
+</div>
+
+<script>
+let type="add";
+let max=10;
+let correct=0;
+let score = Number(localStorage.getItem("score")) || 0;
+let streak=0;
+let time=10;
+let timer;
+
+updateUI();
+highlight();
+
+function setType(t){
+    type=t;
+    highlight();
+}
+
+function highlight(){
+    document.querySelectorAll("button").forEach(b=>b.classList.remove("active"));
+    if(type==="add") addBtn.classList.add("active");
+    if(type==="sub") subBtn.classList.add("active");
+    if(type==="mul") mulBtn.classList.add("active");
+    if(type==="div") divBtn.classList.add("active");
+}
+
+function setDiff(m){ max=m; }
+
+function start(){
+    generate();
+    startTimer();
+    answer.focus();
+}
+
+function generate(){
+    let a = Math.floor(Math.random()*max)+1;
+    let b = Math.floor(Math.random()*max)+1;
+    let q="";
+    if(type==="add"){ correct=a+b; q=`${a}+${b}`; }
+    if(type==="sub"){
+        if(a<b){ let t=a; a=b; b=t; }
+        correct=a-b;
+        q=`${a}-${b}`;
+    }
+    if(type==="mul"){ correct=a*b; q=`${a}×${b}`; }
+    if(type==="div"){
+        correct=a;
+        let r=a*b;
+        q=`${r}÷${b}`;
+    }
+    document.getElementById("question").innerText = q;
+}
+
+function check(){
+    let val = Number(document.getElementById("answer").value);
+    if(val===correct){
+        streak++;
+        let gain = 10 + streak*2;
+        score += gain;
+        result.innerText = `✔️ Tačno +${gain}`;
+    } else {
+        streak=0;
+        result.innerText = "❌ Netačno";
+    }
+    document.getElementById("answer").value="";
+    save();
+    updateUI();
+    generate();
+    resetTimer();
+}
+
+function updateUI(){
+    document.getElementById("score").innerText = score;
+    document.getElementById("streak").innerText = streak;
+    document.getElementById("time").innerText = time;
+    let percent = Math.min(streak*10,100);
+    document.getElementById("bar").style.width = percent+"%";
+}
+
+function save(){
+    localStorage.setItem("score", score);
+}
+
+function startTimer(){
+    clearInterval(timer);
+    time=10;
+    timer = setInterval(()=>{
+        time--;
+        document.getElementById("time").innerText = time;
+        if(time<=0){
+            streak=0;
+            result.innerText="⏰ Vrijeme!";
+            generate();
+            resetTimer();
+        }
+    },1000);
+}
+
+function resetTimer(){
+    clearInterval(timer);
+    startTimer();
+}
+
+function flip(c){
+    c.classList.toggle("flip");
+}
+
+function newCard(){
+    let a=Math.floor(Math.random()*10)+1;
+    let b=Math.floor(Math.random()*10)+1;
+    let ops=["+","-","×","÷"];
+    let t=ops[Math.floor(Math.random()*ops.length)];
+    if(t==="+"){fcF.innerText=`${a}+${b}`;fcB.innerText=a+b;}
+    if(t==="-"){fcF.innerText=`${a}-${b}`;fcB.innerText=a-b;}
+    if(t==="×"){fcF.innerText=`${a}×${b}`;fcB.innerText=a*b;}
+    if(t==="÷"){fcF.innerText=`${a*b}÷${b}`;fcB.innerText=a;}
+}
+</script>
+
+</body>
+</html>
